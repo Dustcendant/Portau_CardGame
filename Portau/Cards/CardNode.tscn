@@ -5,6 +5,7 @@
 [node name="CardNode" type="Control" unique_id=383387401]
 layout_mode = 3
 anchors_preset = 0
+mouse_filter = 2
 script = ExtResource("1_n0s4v")
 metadata/_custom_type_script = "uid://cfu2sitwv3jc"
 
@@ -12,11 +13,13 @@ metadata/_custom_type_script = "uid://cfu2sitwv3jc"
 layout_mode = 0
 offset_right = 72.0
 offset_bottom = 96.0
+mouse_filter = 2
 
 [node name="CardTexture" type="TextureRect" parent="CardBackground" unique_id=1374658837]
 layout_mode = 0
 offset_right = 72.0
 offset_bottom = 96.0
+mouse_filter = 2
 
 [node name="TopNumber" type="Label" parent="CardBackground" unique_id=698649162]
 unique_name_in_owner = true
@@ -31,7 +34,7 @@ offset_bottom = -4.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_colors/font_color = Color(0, 0, 0, 1)
-text = "A"
+text = "None"
 
 [node name="BotNumber" type="Label" parent="CardBackground" unique_id=1327022266]
 unique_name_in_owner = true
@@ -48,7 +51,7 @@ grow_vertical = 2
 scale = Vector2(-1, -1)
 pivot_offset_ratio = Vector2(0.5, 0.5)
 theme_override_colors/font_color = Color(0, 0, 0, 1)
-text = "A"
+text = "None"
 
 [node name="Type" type="Label" parent="CardBackground" unique_id=454417589]
 unique_name_in_owner = true
@@ -66,4 +69,3 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_override_colors/font_color = Color(0, 0, 0, 1)
 theme_override_font_sizes/font_size = 36
-text = "♣"

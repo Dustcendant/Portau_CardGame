@@ -10,7 +10,7 @@ content_margin_left = 4.0
 content_margin_top = 4.0
 content_margin_right = 4.0
 content_margin_bottom = 4.0
-bg_color = Color(0, 0, 0, 0.6)
+bg_color = Color(0, 1, 0, 0.19607843)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pnbii"]
 content_margin_left = 4.0
@@ -19,12 +19,7 @@ content_margin_right = 4.0
 content_margin_bottom = 4.0
 bg_color = Color(0.225, 0.225, 0.225, 0.6)
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_8b4ow"]
-content_margin_left = 4.0
-content_margin_top = 4.0
-content_margin_right = 4.0
-content_margin_bottom = 4.0
-bg_color = Color(0.1, 0.1, 0.1, 0.3)
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_pnbii"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_rkehe"]
 content_margin_left = 4.0
@@ -43,9 +38,28 @@ expand_margin_right = 2.0
 expand_margin_bottom = 2.0
 
 [node name="CardNode" unique_id=383387401 instance=ExtResource("1_ix2hd")]
+custom_minimum_size = Vector2(72, 96)
+offset_right = 72.0
+offset_bottom = 96.0
+pivot_offset = Vector2(36, 48)
 script = ExtResource("2_pnbii")
 
-[node name="CardButton" type="Button" parent="CardBackground" parent_id_path=PackedInt32Array(1298282454) index="4" unique_id=851860720]
+[node name="CardBackground" parent="." index="0" unique_id=1298282454]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -36.0
+offset_top = -48.0
+offset_right = 36.0
+offset_bottom = 48.0
+grow_horizontal = 2
+grow_vertical = 2
+pivot_offset = Vector2(36, 48)
+
+[node name="CardButton" type="Button" parent="CardBackground" index="4" unique_id=851860720]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
@@ -56,5 +70,6 @@ grow_vertical = 2
 theme_override_styles/normal = SubResource("StyleBoxEmpty_ix2hd")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_h2yge")
 theme_override_styles/hover = SubResource("StyleBoxFlat_pnbii")
-theme_override_styles/disabled = SubResource("StyleBoxFlat_8b4ow")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_pnbii")
 theme_override_styles/focus = SubResource("StyleBoxFlat_rkehe")
+toggle_mode = true
