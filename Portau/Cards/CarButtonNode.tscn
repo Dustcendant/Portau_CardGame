@@ -1,0 +1,60 @@
+[gd_scene format=3 uid="uid://bpnljvueufppk"]
+
+[ext_resource type="PackedScene" uid="uid://3lyuymj4gp2d" path="res://Cards/CardNode.tscn" id="1_ix2hd"]
+[ext_resource type="Script" uid="uid://ctqil3f87qd1e" path="res://Scripts/CardButtonScript.gd" id="2_pnbii"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_ix2hd"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_h2yge"]
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+bg_color = Color(0, 0, 0, 0.6)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pnbii"]
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+bg_color = Color(0.225, 0.225, 0.225, 0.6)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_8b4ow"]
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+bg_color = Color(0.1, 0.1, 0.1, 0.3)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_rkehe"]
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+bg_color = Color(1, 1, 1, 0.75)
+draw_center = false
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+expand_margin_left = 2.0
+expand_margin_top = 2.0
+expand_margin_right = 2.0
+expand_margin_bottom = 2.0
+
+[node name="CardNode" unique_id=383387401 instance=ExtResource("1_ix2hd")]
+script = ExtResource("2_pnbii")
+
+[node name="CardButton" type="Button" parent="CardBackground" parent_id_path=PackedInt32Array(1298282454) index="4" unique_id=851860720]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/normal = SubResource("StyleBoxEmpty_ix2hd")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_h2yge")
+theme_override_styles/hover = SubResource("StyleBoxFlat_pnbii")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_8b4ow")
+theme_override_styles/focus = SubResource("StyleBoxFlat_rkehe")
