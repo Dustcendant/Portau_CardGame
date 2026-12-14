@@ -9,6 +9,8 @@ enum PlaybackTypes { RepeatAll, Shuffle, RepeatOne }
 @export var PlaybackType: PlaybackTypes = PlaybackTypes.RepeatAll
 @export var CurrentAudio: int = -1
 @export var Songs: Array[AudioStream] = []
+var BuiltinNumSongs: int = 0
+@export var AddedSongNames: Array[String]
 @export var CurrentBackground: int = -1
 @export var Backgrounds: Array[Texture] = []
 
@@ -149,14 +151,17 @@ func GiveCard(receivingPlayer: int, slot: int, cardEnabled: bool = false, canBeR
 	if not slotToAddTo: return
 	
 	slotToAddTo.add_child(newCard)
+	newCard.position += Vector2(-1000, 500 if receivingPlayer == 0 else -500)
 	if receivingPlayer == 0:
 		P1Cards.append(newCard)
 	elif receivingPlayer == 1:
 		P2Cards.append(newCard)
 	
+	newCard.PlayMove()
 	newCard.SetCardEnabled(cardEnabled)
 
 func SetupGame() -> void:
+	%ResetButton.disabled = true
 	%Scoreboard.visible = false
 	P1Score = 0
 	P2Score = 0
@@ -173,6 +178,7 @@ func SetupGame() -> void:
 	CurrentPlayer = randi_range(0, 1)
 	
 	PCPlayerNode.GameTimer.stop()
+	PCPlayerNode.CanPlay = false
 	
 	for deckButton in Deck:
 		deckButton.CurrentValue = 2
@@ -180,9 +186,9 @@ func SetupGame() -> void:
 			deckButton.AssignedCard.queue_free()
 			deckButton.AssignedCard = null
 	
-	StartTurn()
+	StartTurn(true)
 
-func StartTurn() -> void:
+func StartTurn(wait: bool = false) -> void:
 	var pcPlays: bool = CurrentPlayer != 0
 	for deckButton in Deck:
 		deckButton.disabled = pcPlays
@@ -195,6 +201,9 @@ func StartTurn() -> void:
 	for card in P2Cards:
 		card.CanRemove = true
 	
+	if wait: await get_tree().create_timer(1.).timeout
+	
+	%ResetButton.disabled = false
 	if pcPlays and PCPlayerNode:
 		PCPlayerNode.PlayMove()
 
@@ -222,57 +231,22 @@ func EndTurn() -> void:
 		%WinMessage.text += "\nYour Score: " + str(P1Score) +\
 			"\nEnemy Score: " + str(P2Score)
 
-
-func _ready() -> void:
-	# AI GENERATED CODE STARTS HERE (hand adjusted)
-	var songs_directory := "res://Songs"
-	if DirAccess.dir_exists_absolute(songs_directory):
-		var song_files := DirAccess.get_files_at(songs_directory)
-		for song_file in song_files:
-			if not ["mp3", "ogg", "wav", "flac"].has(song_file.get_extension().to_lower()):
-				continue
-			var song := GameGlobals.LoadAudio("%s/%s" % [songs_directory, song_file])
-			if song != null and not Songs.has(song):
-				Songs.append(song)
-	# AI GENERATED CODE STOPS HERE
-	
-	if RandomStartSong:
-		%AudioStreamPlayer.stream = Songs.pick_random()
-		if PlayAudio: %AudioStreamPlayer.play()
-		%SongName.text = "Song: " + str(%AudioStreamPlayer.stream.resource_path.get_file().get_basename())
-	else:
-		NextSong()
-	
-	# AI GENERATED CODE STARTS HERE (hand adjusted)
-	var backgrounds_directory := "res://Backgrounds"
-	if DirAccess.dir_exists_absolute(backgrounds_directory):
-		var background_files := DirAccess.get_files_at(backgrounds_directory)
-		for background_file in background_files:
-			if not ["png", "jpg", "jpeg", "webp", "bmp", "svg"].has(background_file.get_extension().to_lower()):
-				continue
-			var background := GameGlobals.LoadImage("%s/%s" % [backgrounds_directory, background_file])
-			if background != null and not Backgrounds.has(background):
-				Backgrounds.append(background)
-	# AI GENERATED CODE STOPS HERE
-	
-	NextBackground()
-	
-	for child in %DeckPanel.get_children():
-		if child is DeckButton:
-			Deck.append(child)
-			child.DeckPressed.connect(DeckPressed)
-	
-	SetupGame()
-
-
 func NextBackground() -> void:
 	CurrentBackground = (CurrentBackground + 1) % Backgrounds.size()
 	%Background.texture = Backgrounds[CurrentBackground]
+
+func UpdateSongName() -> void:
+	var newSongName: String = str(%AudioStreamPlayer.stream.resource_path.get_file().get_basename())
+	if newSongName == "" and CurrentAudio >= BuiltinNumSongs:
+		newSongName = AddedSongNames[CurrentAudio - BuiltinNumSongs]
+	
+	%SongName.text = "Song: " + newSongName
 
 func NextSong() -> void:
 	match PlaybackType:
 		PlaybackTypes.Shuffle:
 			%AudioStreamPlayer.stream = Songs.pick_random()
+			CurrentAudio = Songs.find(%AudioStreamPlayer.stream)
 			if PlayAudio: %AudioStreamPlayer.play()
 		PlaybackTypes.RepeatAll:
 			CurrentAudio = (CurrentAudio + 1) % Songs.size()
@@ -280,7 +254,7 @@ func NextSong() -> void:
 			if PlayAudio: %AudioStreamPlayer.play()
 		PlaybackTypes.RepeatOne:
 			if PlayAudio: %AudioStreamPlayer.play()
-	%SongName.text = "Song: " + str(%AudioStreamPlayer.stream.resource_path.get_file().get_basename())
+	UpdateSongName()
 
 func PlayPauseSong() -> void:
 	if PlayAudio: %AudioStreamPlayer.stop()
@@ -329,11 +303,14 @@ func SkipTurn() -> void:
 	var checkCards: Array[CardButton] = P1Cards if CurrentPlayer == 0 else P2Cards
 	var deckIsNotJoker: bool = true
 	for card in checkCards:
-		if card.CardNum == GameGlobals.CardNumbers.C_Joker: return
+		if card.CardNum == GameGlobals.CardNumbers.C_Joker:
+			card.Flicker()
+			return
 		for deckSlot in Deck:
 			if deckSlot.AssignedCard != null:
 				deckIsNotJoker = deckSlot.AssignedCard.CardNum == GameGlobals.CardNumbers.C_Joker
 			if card.CardNum == deckSlot.CardNumber and deckIsNotJoker:
+				card.Flicker()
 				return
 	
 	match CurrentPlayer:
@@ -351,3 +328,71 @@ func SkipTurn() -> void:
 				GiveCard(1, i)
 	
 	EndTurn()
+
+
+func _ready() -> void:
+	BuiltinNumSongs = Songs.size()
+	
+	if OS.get_name() != "Android":
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_MAXIMIZED)
+		var rootPath: String = GameGlobals.GetRootPath()
+		
+		# AI GENERATED CODE STARTS HERE (hand adjusted)
+		var songs_directory: String = rootPath + "/Songs"
+		if DirAccess.dir_exists_absolute(songs_directory):
+			var song_files := DirAccess.get_files_at(songs_directory)
+			for song_file in song_files:
+				if not ["mp3", "ogg", "wav", "flac"].has(song_file.get_extension().to_lower()):
+					continue
+				var song := GameGlobals.LoadAudio("%s/%s" % [songs_directory, song_file])
+				if song != null and not Songs.has(song):
+					Songs.append(song)
+					AddedSongNames.append(song_file.get_basename())
+		
+		var backgrounds_directory: String = rootPath + "/Backgrounds"
+		if DirAccess.dir_exists_absolute(backgrounds_directory):
+			var background_files := DirAccess.get_files_at(backgrounds_directory)
+			for background_file in background_files:
+				if not ["png", "jpg", "jpeg", "webp", "bmp", "svg"].has(background_file.get_extension().to_lower()):
+					continue
+				var background := GameGlobals.LoadImage("%s/%s" % [backgrounds_directory, background_file])
+				if background != null and not Backgrounds.has(background):
+					Backgrounds.append(background)
+		# AI GENERATED CODE STOPS HERE
+	else:
+		# AI GENERATED CODE STARTS HERE
+		var songs_directory := "res://Songs"
+		var song_files := ResourceLoader.list_directory(songs_directory)
+		for song_file in song_files:
+			if not ["mp3", "ogg", "wav", "flac"].has(song_file.get_extension().to_lower()):
+				continue
+			var song := GameGlobals.LoadAudio("%s/%s" % [songs_directory, song_file], true)
+			if song != null and not Songs.has(song):
+				Songs.append(song)
+		
+		var backgrounds_directory := "res://Backgrounds"
+		var background_files := ResourceLoader.list_directory(backgrounds_directory)
+		for background_file in background_files:
+			if not ["png", "jpg", "jpeg", "webp", "bmp", "svg"].has(background_file.get_extension().to_lower()):
+				continue
+			var background := GameGlobals.LoadImage("%s/%s" % [backgrounds_directory, background_file], true)
+			if background != null and not Backgrounds.has(background):
+				Backgrounds.append(background)
+		# AI GENERATED CODE STOPS HERE
+	
+	if RandomStartSong:
+		%AudioStreamPlayer.stream = Songs.pick_random()
+		CurrentAudio = Songs.find(%AudioStreamPlayer.stream)
+		if PlayAudio: %AudioStreamPlayer.play()
+		UpdateSongName()
+	else:
+		NextSong()
+	
+	NextBackground()
+	
+	for child in %DeckPanel.get_children():
+		if child is DeckButton:
+			Deck.append(child)
+			child.DeckPressed.connect(DeckPressed)
+	
+	SetupGame()

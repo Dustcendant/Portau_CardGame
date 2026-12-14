@@ -11,6 +11,7 @@ var Selected: bool = false
 var ScaleWhenSelected: Vector2 = Vector2(1.25, 1.25)
 var CanRemove: bool = true
 
+var BaseColor: Color
 var CurrentAnimation: CardAnimations = CardAnimations.None
 var AnimationTime: float = 0.
 
@@ -24,6 +25,11 @@ func PlayFail() -> void:
 func PlayMove() -> void:
 	AnimationTime = 0.
 	CurrentAnimation = CardAnimations.Move
+
+func Flicker() -> void:
+	%CardBackground.color = Color(1.0, 0.0, 0.0, 0.5)
+	await get_tree().create_timer(.2).timeout
+	%CardBackground.color = BaseColor
 
 
 func SetCardEnabled(newEnabled: bool) -> void:
@@ -45,6 +51,7 @@ func ScaleAnim(newScale, delta) -> void:
 
 func _ready() -> void:
 	%CardButton.toggled.connect(OnPress)
+	BaseColor = %CardBackground.color
 
 func _process(delta: float) -> void:
 	if Selected:

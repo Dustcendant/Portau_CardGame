@@ -45,6 +45,7 @@ pivot_offset = Vector2(36, 48)
 script = ExtResource("2_pnbii")
 
 [node name="CardBackground" parent="." index="0" unique_id=1298282454]
+unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5

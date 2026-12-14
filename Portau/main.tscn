@@ -97,6 +97,7 @@ grow_horizontal = 0
 grow_vertical = 0
 
 [node name="ResetButton" type="Button" parent="GameMenu" unique_id=727283588]
+unique_name_in_owner = true
 layout_mode = 2
 text = "Reset Game"
 
