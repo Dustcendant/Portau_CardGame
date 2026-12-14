@@ -301,15 +301,16 @@ func SkipTurn() -> void:
 	CurrentCard = null
 	
 	var checkCards: Array[CardButton] = P1Cards if CurrentPlayer == 0 else P2Cards
-	var deckIsNotJoker: bool = true
+	var deckIsJoker: bool = true
 	for card in checkCards:
 		if card.CardNum == GameGlobals.CardNumbers.C_Joker:
 			card.Flicker()
 			return
 		for deckSlot in Deck:
+			deckIsJoker = true
 			if deckSlot.AssignedCard != null:
-				deckIsNotJoker = deckSlot.AssignedCard.CardNum == GameGlobals.CardNumbers.C_Joker
-			if card.CardNum == deckSlot.CardNumber and deckIsNotJoker:
+				deckIsJoker = deckSlot.AssignedCard.CardNum == GameGlobals.CardNumbers.C_Joker
+			if card.CardNum == deckSlot.CardNumber and deckIsJoker:
 				card.Flicker()
 				return
 	

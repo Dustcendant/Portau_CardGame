@@ -44,9 +44,12 @@ func GetCardType(inType: CardTypes) -> String:
 	return ""
 
 func FindTypeInDeck(searchCardNum: CardNumbers, deck: Array[DeckButton]) -> DeckButton:
+	if searchCardNum == CardNumbers.C_Joker and not deck.is_empty():
+		return deck.pick_random()
+	
 	var possibleSlots: Array[DeckButton] = []
 	for deckSlot in deck:
-		if deckSlot.CardNumber == searchCardNum or searchCardNum == CardNumbers.C_Joker:
+		if deckSlot.CardNumber == searchCardNum:
 			possibleSlots.append(deckSlot)
 	
 	if possibleSlots.is_empty():

@@ -75,7 +75,7 @@ func PlayMove() -> void:
 		if randi_range(0, 2 + highestAvailable) <= highestAvailable and GameNode.P2Score > 0:
 			PrintDebug("Attempting Card Remove")
 			var randCard: CardButton = GameNode.P2Cards.pick_random()
-			if randCard.CanRemove:
+			if randCard.CanRemove and randCard.CardNum != GameGlobals.CardNumbers.C_Joker:
 				PrintDebug("Removing card")
 				GameNode.CurrentCard = randCard
 				GameNode.RemoveCard()
