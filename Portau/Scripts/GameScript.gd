@@ -30,6 +30,9 @@ var P2Cards: Array[CardButton]
 var CurrentCard: CardButton = null
 
 var Deck: Array[DeckButton]
+var RealisticDeck: bool = true
+var AvailableCards: Array[GameGlobals.CardNumbers]
+var AvailableCardsNum: int = 0
 
 
 func CardPressed(cardButton: CardButton) -> void:
@@ -42,8 +45,8 @@ func CardPressed(cardButton: CardButton) -> void:
 	else:
 		CurrentCard = null
 
-func DeckPressed(deckButton: DeckButton) -> void:
-	if CurrentCard == null: return
+func DeckPressed(deckButton: DeckButton) -> bool:
+	if CurrentCard == null: return false
 	
 	var deckHasJoker: bool = false
 	var cardNotFit: bool = CurrentCard.CardNum != deckButton.CardNumber
@@ -51,10 +54,10 @@ func DeckPressed(deckButton: DeckButton) -> void:
 		deckHasJoker = deckButton.AssignedCard.CardNum == GameGlobals.CardNumbers.C_Joker
 		if not deckHasJoker or cardNotFit:
 			CurrentCard.PlayFail()
-			return
+			return false
 	elif cardNotFit and CurrentCard.CardNum != GameGlobals.CardNumbers.C_Joker:
 		CurrentCard.PlayFail()
-		return
+		return false
 	
 	var playerPlays: bool = CurrentPlayer == 0
 	if playerPlays:
@@ -81,6 +84,7 @@ func DeckPressed(deckButton: DeckButton) -> void:
 	CurrentCard.SetPressed(false)
 	
 	EndTurn()
+	return true
 
 func UpdateDeckValues() -> bool:
 	var continueGame: bool = false
@@ -137,7 +141,14 @@ func GetPlayerSlot(player: int, slot: int) -> Control:
 	return null
 
 func GiveCard(receivingPlayer: int, slot: int, cardEnabled: bool = false, canBeRemoved: bool = true) -> void:
-	var newCardNum: int = randi_range(1, GameGlobals.CardNumbers.size() - 1)
+	var newCardNum: int
+	if RealisticDeck:
+		if AvailableCardsNum <= 0: return
+		var randID: int = randi_range(0, AvailableCardsNum - 1)
+		newCardNum = AvailableCards.pop_at(randID)
+		AvailableCardsNum -= 1
+	else:
+		newCardNum = randi_range(1, GameGlobals.CardNumbers.size() - 1)
 	var newCardType: int = randi_range(1, GameGlobals.CardTypes.size() - 1)
 	var newCard: CardButton = CardScene.instantiate()
 	newCard.CardNum = newCardNum as GameGlobals.CardNumbers
@@ -161,8 +172,19 @@ func GiveCard(receivingPlayer: int, slot: int, cardEnabled: bool = false, canBeR
 	newCard.SetCardEnabled(cardEnabled)
 
 func SetupGame() -> void:
+	%RealisticDeckCheckBox.disabled = true
 	%ResetButton.disabled = true
 	%Scoreboard.visible = false
+	
+	if RealisticDeck:
+		AvailableCards.clear()
+		AvailableCardsNum = 0
+		for i in range(2):
+			for j in range(1, 15):
+				AvailableCards.append(j as GameGlobals.CardNumbers)
+				AvailableCardsNum += 1
+	
+	
 	P1Score = 0
 	P2Score = 0
 	for card in P1Cards:
@@ -178,7 +200,7 @@ func SetupGame() -> void:
 	CurrentPlayer = randi_range(0, 1)
 	
 	PCPlayerNode.GameTimer.stop()
-	PCPlayerNode.CanPlay = false
+	PCPlayerNode.CurrentSession += 1
 	
 	for deckButton in Deck:
 		deckButton.CurrentValue = 2
@@ -187,6 +209,22 @@ func SetupGame() -> void:
 			deckButton.AssignedCard = null
 	
 	StartTurn(true)
+
+func EndGame() -> void:
+	for card in P1Cards:
+		card.SetCardEnabled(false)
+	%RemoveCardButton.disabled = false
+	%SkipTurnButton.disabled = false
+	
+	%Scoreboard.visible = true
+	if P1Score > P2Score:
+		%WinMessage.text = "You Won!!"
+	elif P1Score == P2Score:
+		%WinMessage.text = "A draw, hmm"
+	else:
+		%WinMessage.text = "You Lost :-("
+	%WinMessage.text += "\nYour Score: " + str(P1Score) +\
+		"\nEnemy Score: " + str(P2Score)
 
 func StartTurn(wait: bool = false) -> void:
 	var pcPlays: bool = CurrentPlayer != 0
@@ -204,8 +242,9 @@ func StartTurn(wait: bool = false) -> void:
 	if wait: await get_tree().create_timer(1.).timeout
 	
 	%ResetButton.disabled = false
+	%RealisticDeckCheckBox.disabled = false
 	if pcPlays and PCPlayerNode:
-		PCPlayerNode.PlayMove()
+		if not await PCPlayerNode.PlayMove(): EndGame()
 
 func EndTurn() -> void:
 	if UpdateDeckValues():
@@ -216,20 +255,7 @@ func EndTurn() -> void:
 		StartTurn()
 	else:
 		# Game finished show scoreboard
-		for card in P1Cards:
-			card.SetCardEnabled(false)
-		%RemoveCardButton.disabled = false
-		%SkipTurnButton.disabled = false
-		
-		%Scoreboard.visible = true
-		if P1Score > P2Score:
-			%WinMessage.text = "You Won!!"
-		elif P1Score == P2Score:
-			%WinMessage.text = "A draw, hmm"
-		else:
-			%WinMessage.text = "You Lost :-("
-		%WinMessage.text += "\nYour Score: " + str(P1Score) +\
-			"\nEnemy Score: " + str(P2Score)
+		EndGame()
 
 func NextBackground() -> void:
 	CurrentBackground = (CurrentBackground + 1) % Backgrounds.size()
@@ -241,6 +267,10 @@ func UpdateSongName() -> void:
 		newSongName = AddedSongNames[CurrentAudio - BuiltinNumSongs]
 	
 	%SongName.text = "Song: " + newSongName
+
+func ToggleRealisticDeck(newEnabled: bool) -> void:
+	RealisticDeck = newEnabled
+	SetupGame()
 
 func NextSong() -> void:
 	match PlaybackType:
@@ -276,15 +306,17 @@ func QuitGame() -> void:
 	get_tree().quit()
 
 
-func RemoveCard() -> void:
-	if CurrentCard == null: return
+func RemoveCard() -> bool:
+	if CurrentCard == null: return false
 	
 	var playerPlays: bool = CurrentPlayer == 0
 	if ((P1Score <= 0) if playerPlays else (P2Score <= 0)) or\
 		not CurrentCard.CanRemove:
 		CurrentCard.PlayFail()
-		return
+		return false
 	
+	AvailableCards.append(CurrentCard.CardNum)
+	AvailableCardsNum += 1
 	if playerPlays:
 		P1Score -= 1
 		P1Cards.erase(CurrentCard)
@@ -296,8 +328,9 @@ func RemoveCard() -> void:
 	CurrentCard = null
 	
 	GiveCard(CurrentPlayer, cardSlot, playerPlays, false)
+	return true
 
-func SkipTurn() -> void:
+func SkipTurn() -> bool:
 	CurrentCard = null
 	
 	var checkCards: Array[CardButton] = P1Cards if CurrentPlayer == 0 else P2Cards
@@ -305,30 +338,35 @@ func SkipTurn() -> void:
 	for card in checkCards:
 		if card.CardNum == GameGlobals.CardNumbers.C_Joker:
 			card.Flicker()
-			return
+			return false
 		for deckSlot in Deck:
 			deckIsJoker = true
 			if deckSlot.AssignedCard != null:
 				deckIsJoker = deckSlot.AssignedCard.CardNum == GameGlobals.CardNumbers.C_Joker
 			if card.CardNum == deckSlot.CardNumber and deckIsJoker:
 				card.Flicker()
-				return
+				return false
 	
 	match CurrentPlayer:
 		0:
 			for card in P1Cards:
+				AvailableCards.append(card.CardNum)
 				card.queue_free()
 			P1Cards.clear()
 			for i in range(4):
 				GiveCard(0, i)
+			AvailableCardsNum += 4
 		1:
 			for card in P2Cards:
+				AvailableCards.append(card.CardNum)
 				card.queue_free()
 			P2Cards.clear()
 			for i in range(4):
 				GiveCard(1, i)
+			AvailableCardsNum += 4
 	
 	EndTurn()
+	return true
 
 
 func _ready() -> void:

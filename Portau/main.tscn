@@ -96,6 +96,15 @@ anchor_bottom = 0.99
 grow_horizontal = 0
 grow_vertical = 0
 
+[node name="RealisticDeckCheckBox" type="CheckBox" parent="GameMenu" unique_id=859048771]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "CHANGING THIS VALUE WILL RESET THE GAME.
+If enabled, new drawn cards will not be completely random, but taken from a 2 full sets of cards realistically.
+Meaning the cards available are limited, but will reset when game resets."
+button_pressed = true
+text = "Realistic Deck"
+
 [node name="ResetButton" type="Button" parent="GameMenu" unique_id=727283588]
 unique_name_in_owner = true
 layout_mode = 2
@@ -370,7 +379,7 @@ offset_right = 111.0
 offset_bottom = 54.0
 theme_override_styles/normal = SubResource("StyleBoxFlat_4c57u")
 text = "Remove Card
-loose 1 point"
+lose 1 point"
 
 [node name="SkipTurnButton" type="Button" parent="P1Panel" unique_id=1219850067]
 unique_name_in_owner = true
@@ -557,6 +566,7 @@ text = "Quit Game"
 [connection signal="pressed" from="GameSettings/ChangeAudioButton" to="." method="NextSong"]
 [connection signal="item_selected" from="GameSettings/OptionButton" to="." method="SetSongPlayback"]
 [connection signal="pressed" from="GameSettings/PlayPauseAudioButton" to="." method="PlayPauseSong"]
+[connection signal="toggled" from="GameMenu/RealisticDeckCheckBox" to="." method="ToggleRealisticDeck"]
 [connection signal="pressed" from="GameMenu/ResetButton" to="." method="SetupGame"]
 [connection signal="pressed" from="GameMenu/QuitButton" to="." method="QuitGame"]
 [connection signal="pressed" from="P1Panel/RemoveCardButton" to="." method="RemoveCard"]

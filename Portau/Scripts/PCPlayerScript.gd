@@ -5,19 +5,24 @@ class_name PCPlayer extends Node
 @export var WaitTimeRange: Vector2 = Vector2(.5, 1.)
 @export var Debug: bool = false
 var GameTimer: Timer = Timer.new()
-var CanPlay: bool = false
+var CurrentSession: int = -1
 
 func PrintDebug(text: String) -> void:
 	if not Debug: return
 	print(text)
 
-func PlayMove() -> void:
-	if not GameNode: return
-	
-	CanPlay = true
-	GameTimer.start(randf_range(WaitTimeRange.x, WaitTimeRange.y))
+func PlayMove(wait: bool = true) -> bool:
+	if not GameNode:
+		PrintDebug("PCPlayer cannot play, GameNode is not set")
+		return false
+	if not wait: PrintDebug("Reattempting play")
+	var playSession: int = CurrentSession
+	GameTimer.start(randf_range(WaitTimeRange.x, WaitTimeRange.y) * (1. if wait else .01))
 	PrintDebug("\nWaiting for " + str(GameTimer.time_left))
 	await GameTimer.timeout
+	if playSession != CurrentSession:
+		PrintDebug("This PCPlayer cannot play as it belongs to old session")
+		return true
 	
 	var sevenPointSlots: Array[DeckButton]
 	var fourPointSlots: Array[DeckButton]
@@ -42,7 +47,7 @@ func PlayMove() -> void:
 		fourPointSlots.is_empty() and\
 		twoPointSlots.is_empty():
 			PrintDebug("No valid slots")
-			return
+			return false
 	
 	PrintDebug("7 has " + str(sevenPointSlots.size()))
 	PrintDebug("4 has " + str(fourPointSlots.size()))
@@ -75,18 +80,22 @@ func PlayMove() -> void:
 		if randi_range(0, 2 + highestAvailable) <= highestAvailable and GameNode.P2Score > 0:
 			PrintDebug("Attempting Card Remove")
 			var randCard: CardButton = GameNode.P2Cards.pick_random()
+			var RemoveSuccesful: bool = true
 			if randCard.CanRemove and randCard.CardNum != GameGlobals.CardNumbers.C_Joker:
 				PrintDebug("Removing card")
 				GameNode.CurrentCard = randCard
-				GameNode.RemoveCard()
-			PlayMove()
+				RemoveSuccesful = GameNode.RemoveCard()
+			return await PlayMove(RemoveSuccesful)
 		else:
 			PrintDebug("Skipping")
-			GameNode.SkipTurn()
+			if not GameNode.SkipTurn():
+				return await PlayMove(false)
 	else:
-		PrintDebug("Playing card")
+		PrintDebug("Playing card " + str(GameGlobals.GetCardNum(currentCard.CardNum)) + " to " + str(GameGlobals.GetCardNum(targetDeckSlot.CardNumber)))
 		GameNode.CurrentCard = currentCard
-		GameNode.DeckPressed(targetDeckSlot)
+		if not GameNode.DeckPressed(targetDeckSlot):
+			return await PlayMove(false)
+	return true
 
 func _ready() -> void:
 	add_child(GameTimer)

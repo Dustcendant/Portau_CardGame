@@ -11,8 +11,10 @@ config_version=5
 [application]
 
 config/name="Portau"
+config/version="1.0.3"
 run/main_scene="uid://b7lvggwh26w82"
 config/features=PackedStringArray("4.8", "GL Compatibility")
+boot_splash/image="uid://bebtroforo2rs"
 config/icon="uid://bpnx5wtvia6bk"
 
 [autoload]
